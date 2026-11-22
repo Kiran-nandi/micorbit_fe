@@ -11,6 +11,8 @@ const About = lazy(() => import('../App').then((module) => ({ default: module.Ab
 const Contact = lazy(() => import('../App').then((module) => ({ default: module.Contact })));
 const Checkout = lazy(() => import('../App').then((module) => ({ default: module.Checkout })));
 
+const ThankYou = lazy(() => import('../App').then((module) => ({ default: module.ThankYou })));
+
 const routeEntries = [
   ['/', Home],
   ['/explore', Explore],
@@ -20,6 +22,7 @@ const routeEntries = [
   ['/about', About],
   ['/contact', Contact],
   ['/checkout', Checkout],
+  ['/thank-you', ThankYou],
 ];
 
 export default function SiteRoutes() {
