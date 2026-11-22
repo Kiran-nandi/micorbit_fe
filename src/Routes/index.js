@@ -1,0 +1,38 @@
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Layout } from '../App';
+
+const Home = lazy(() => import('../App').then((module) => ({ default: module.Home })));
+const Explore = lazy(() => import('../App').then((module) => ({ default: module.Explore })));
+const HowItWorks = lazy(() => import('../App').then((module) => ({ default: module.HowItWorks })));
+const Studios = lazy(() => import('../App').then((module) => ({ default: module.Studios })));
+const Pricing = lazy(() => import('../App').then((module) => ({ default: module.Pricing })));
+const About = lazy(() => import('../App').then((module) => ({ default: module.About })));
+const Contact = lazy(() => import('../App').then((module) => ({ default: module.Contact })));
+const Checkout = lazy(() => import('../App').then((module) => ({ default: module.Checkout })));
+
+const routeEntries = [
+  ['/', Home],
+  ['/explore', Explore],
+  ['/how-it-works', HowItWorks],
+  ['/studios', Studios],
+  ['/pricing', Pricing],
+  ['/about', About],
+  ['/contact', Contact],
+  ['/checkout', Checkout],
+];
+
+export default function SiteRoutes() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={<div role="status" style={{ padding: '48px', textAlign: 'center' }}>Loading page…</div>}>
+        <Routes>
+          {routeEntries.map(([routePath, Page]) => (
+            <Route key={routePath} path={routePath} element={<Layout><Page /></Layout>} />
+          ))}
+          <Route path="*" element={<Layout><Home /></Layout>} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}
