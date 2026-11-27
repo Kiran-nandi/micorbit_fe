@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, useLocation } from 'react-router-dom';
 import './App.css';
 import './Pricing.css';
 import './Refresh.css';
+import PhoneInput, { callingCode } from './PhoneInput';
 
 const links = [
   ['Home', '/'], ['Explore', '/explore'], ['How it works', '/how-it-works'], ['For studios', '/studios'], ['Pricing', '/pricing'], ['About', '/about'], ['Contact', '/contact'],
@@ -13,7 +14,7 @@ function Button({ href, children, secondary = false }) { return <a className={`b
 function Header() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  return <header className="header"><div className="nav-wrap"><Logo dark /><button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation" aria-expanded={open}><span/><span/></button><nav className={open ? 'nav open' : 'nav'}>{links.map(([name, url]) => <a key={name} className={pathname === url ? 'active' : ''} href={url} onClick={() => setOpen(false)}>{name}</a>)}</nav><a className="nav-cta" href="/contact">Get in touch <Arrow /></a></div></header>;
+  return <header className="header"><div className="nav-wrap"><Logo dark /><button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Toggle navigation" aria-expanded={open}><span/><span/></button><nav className={open ? 'nav open' : 'nav'}>{links.map(([name, url]) => <a key={name} className={pathname === url ? 'active' : ''} href={url} onClick={() => setOpen(false)}>{name}</a>)}</nav><a className="nav-cta" href={CRM_LOGIN_URL}>Login into CRM <Arrow /></a></div></header>;
 }
 function Footer() { return <footer className="footer"><div className="footer-main"><div><Logo dark /><p>More meaningful conversations start here.</p></div><div className="footer-links">{links.slice(1).map(([n,u])=><a key={n} href={u}>{n}</a>)}</div><a className="footer-email" href="/contact">Contact us <Arrow /></a></div><div className="footer-bottom"><span>© 2026 MicOrbit</span><span>One platform. Three communities. Endless conversations.</span></div></footer>; }
 function Eyebrow({ children }) { return <div className="eyebrow"><i />{children}</div>; }
@@ -32,6 +33,7 @@ function Explore() { return <main className="inner-page"><section className="pag
 function HowItWorks() { return <main className="inner-page"><section className="page-hero"><Eyebrow>FROM IDEA TO RECORDING</Eyebrow><h1>Simple to find.<br/><em>Easy to plan.</em></h1><p>MicOrbit makes it easier to go from “we should record something” to finding the right people, the right space and a time that works.</p></section><section className="section"><div className="section-heading"><div><Eyebrow>THE MICORBIT FLOW</Eyebrow><h2>A little planning.<br/>A lot of possibility.</h2></div><p>Each booking is built around real availability, clear details and a schedule that works for everyone.</p></div><div className="steps-grid">{[['01','Find your fit','Browse hosts, guests and studios. Search in your city or wherever your next episode takes you.'],['02','Choose a time','Explore available dates and slots, then pick the session length that suits your plans—from one to six hours.'],['03','Send a request','Review the details and any applicable price, then send a booking request to the host, guest or studio.'],['04','Make it happen','Once the request is confirmed, your booking details are together and your next conversation is on the calendar.']].map(([n,t,d])=><article className="step-card" key={n}><span>{n}</span><i/><h3>{t}</h3><p>{d}</p></article>)}</div></section><section className="split-feature"><div className="availability-art"><div className="calendar-head"><span>YOUR SESSION</span><b>Pick a time that works.</b></div><div className="calendar-days">{['M','T','W','T','F','S','S'].map((d,i)=><span key={i}>{d}</span>)}</div><div className="calendar-dates">{[18,19,20,21,22,23,24,25,26,27,28,29,30,1].map((d,i)=><span className={i===5?'selected':''} key={i}>{d}</span>)}</div><div className="slots"><span>10:00 AM</span><span className="selected">11:00 AM</span><span>2:00 PM</span></div><div className="duration">Session length <b>2 hours⌄</b></div></div><div><Eyebrow>REAL AVAILABILITY</Eyebrow><h2>Make time for<br/>the good stuff.</h2><p>Availability calendars help you find a session window that fits. Choose a date, start time and duration, then send a request with the details in one place.</p><p>Bookings are designed to prevent overlapping sessions, so everyone can plan with confidence.</p></div></section><section className="note-band"><Eyebrow>FREE OR PAID</Eyebrow><h2>Good conversations take many forms.</h2><p>Hosts and guests can choose whether they offer or join sessions for free or for a fee. Studio rentals are booked by the hour. Any applicable price is shown as part of the booking details.</p></section></main>; }
 function Studios() { return <main className="inner-page"><section className="page-hero studio-hero"><Eyebrow>FOR RECORDING STUDIOS</Eyebrow><h1>A room for every<br/><em>kind of conversation.</em></h1><p>Put your studio on the map. Help podcast creators discover a recording space that feels right for their next session.</p><Button href="mailto:hello@micorbit.com">List your studio <Arrow /></Button></section><section className="studio-feature"><div className="studio-image"><div className="studio-window"/><div className="studio-mic"><Icon type="mic"/></div><div className="studio-caption"><span>YOUR SPACE</span><b>Ready for its close-up.</b></div></div><div><Eyebrow>YOUR SPACE, DISCOVERABLE</Eyebrow><h2>Help the right people<br/>find your room.</h2><p>Create a studio listing and show creators the name and image of your space as they browse. When a booking is confirmed, they can access the full details they need for their session.</p><a className="text-link" href="mailto:hello@micorbit.com">Ask about studio listings <Arrow /></a></div></section><section className="section"><div className="section-heading"><div><Eyebrow>MADE FOR THE WAY STUDIOS WORK</Eyebrow><h2>From first look<br/>to booked session.</h2></div><p>Give creators a clear path to explore your space and plan the time they need to record.</p></div><div className="studio-perks">{[['01','Show your space','Add your studio name and images so creators can see the room and get a feel for it.'],['02','Set your availability','Share the dates and time slots your studio is available for recording.'],['03','Set an hourly rate','Choose your hourly pricing and let booking details reflect the selected session length.'],['04','Manage requests','Receive booking requests and keep upcoming and completed sessions organized.']].map(([n,t,d])=><article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section><section className="note-band"><Eyebrow>BUILT FOR PODCAST CREATORS</Eyebrow><h2>Make a little more room for ideas.</h2><p>From a one-hour recording to a full afternoon in the studio, MicOrbit helps creators find spaces by location and book around the hours they need.</p><a className="text-link" href="/how-it-works">See how booking works <Arrow /></a></section></main>; }
 function About() { return <main className="inner-page"><section className="page-hero"><Eyebrow>ABOUT MICORBIT</Eyebrow><h1>Better conversations<br/>begin with <em>connection.</em></h1><p>MicOrbit is a location-based podcast marketplace bringing hosts, guests and studios together—so finding the people and places for your next episode can feel effortless.</p></section><section className="manifesto"><span className="manifesto-mark">“</span><p>One platform.<br/>Three communities.<br/><em>Endless conversations.</em></p><span className="manifesto-line"/></section><section className="section"><div className="section-heading"><div><Eyebrow>OUR POINT OF VIEW</Eyebrow><h2>More than a place<br/>to book a room.</h2></div><p>Every podcast begins with a spark: a subject worth exploring, a voice worth hearing, and a place where it all comes together.</p></div><div className="values-grid">{[['01','Connection first','Bring curious hosts and compelling guests closer together.'],['02','Made for discovery','Find people and places near you, or open the map to a new city.'],['03','Room to create','Make podcast sessions easier to plan around real schedules and clear booking details.']].map(([n,t,d])=><article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section><section className="closing-cta"><Eyebrow>COME BE PART OF IT</Eyebrow><h2>There’s a conversation<br/>with your name on it.</h2><Button href="/explore">Explore MicOrbit <Arrow /></Button><div className="cta-orbit"/></section></main>; }
+const CRM_LOGIN_URL = process.env.REACT_APP_CRM_LOGIN_URL || 'http://localhost:3001/login';
 const API_BASE = (process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
 const plans = { host: 'Host', studio: 'Studios', guest: 'Guest' };
 function Pricing() {
@@ -39,7 +41,6 @@ function Pricing() {
  return <main className="inner-page"><section className="page-hero pricing-hero"><Eyebrow>SIMPLE, CLEAR PRICING</Eyebrow><h1>Your next conversation<br/><em>starts here.</em></h1><p>Choose the MicOrbit plan that fits your place in the podcast community. Choose monthly or yearly access to discovery and booking tools.</p><div className="billing-toggle"><button className={billing==='month'?'selected':''} onClick={()=>setBilling('month')}>Monthly</button><button className={billing==='year'?'selected':''} onClick={()=>setBilling('year')}>Yearly <span>Save 16%</span></button></div></section><section className="pricing-section"><div className="pricing-grid">{[['host','For hosts','Find the voices that make your show.'],['studio','For studios','Put your recording space in the spotlight.'],['guest','For guests','Bring your perspective to the mic.']].map(([key,title,desc])=><article className={`price-card ${key==='studio'?'featured':''}`} key={key}>{key==='studio'&&<div className="popular-tag">MOST POPULAR</div>}<div className="price-icon"><Icon type={key==='studio'?'studio':key==='host'?'mic':'people'}/></div><h2>{title}</h2><p>{desc}</p><div className="price-amount"><strong>₹{billing==='month'?'99':'999'}</strong><span> / {billing==='month'?'month':'year'}</span></div><div className="price-note">{billing==='year'?'12 months of access':'1 month of access'}</div><ul><li>Build your professional profile</li><li>Discover people and places by location</li><li>Manage availability and booking requests</li><li>Free and paid participation options</li></ul><a className="button price-button" href="/checkout">Subscribe <Arrow/></a></article>)}</div><p className="pricing-footnote">All prices are in Indian Rupees (INR).</p></section></main>;
 }
 function Checkout() {
- const navigate = useNavigate();
  useEffect(() => {
   if (window.location.search) {
    window.history.replaceState({}, '', window.location.pathname);
@@ -49,6 +50,8 @@ function Checkout() {
  const [billing, setBilling] = useState('month');
  const [busy, setBusy] = useState(false);
  const [message, setMessage] = useState('');
+ const [phone, setPhone] = useState('');
+ const [phoneCountry, setPhoneCountry] = useState('IN');
  const price = billing === 'year' ? 999 : 99;
 
  async function pay(event) {
@@ -58,7 +61,8 @@ function Checkout() {
   const invoice = {
    name: fields.name,
    email: fields.email,
-   phone: fields.phone,
+   phone,
+   country_code: callingCode(phoneCountry),
    company: fields.company,
    address: fields.address,
    city: fields.city,
@@ -85,7 +89,9 @@ function Checkout() {
     throw new Error(errors.length ? errors.join(' ') : result.message || 'We could not save your registration. Please try again.');
    }
    form.reset();
-   navigate('/thank-you', { replace: true, state: { registered: true } });
+   const loginUrl = new URL(CRM_LOGIN_URL);
+   loginUrl.searchParams.set('registered', '1');
+   window.location.assign(loginUrl.toString());
    window.scrollTo(0, 0);
   } catch (error) {
    setMessage(error.message || 'Checkout is unavailable right now.');
@@ -106,8 +112,8 @@ function Checkout() {
      <div className="checkout-section-title"><span>01</span><div><h2>Personal details</h2><p>Set up the account and invoice contact details.</p></div></div>
      <div className="form-grid">
       <label><span className="field-caption">Full name</span><input name="name" autoComplete="name" required maxLength="120"/></label>
-      <label><span className="field-caption">Email address <span>CRM username</span></span><input name="email" type="email" autoComplete="email" required maxLength="190"/></label>
-      <label><span className="field-caption">Phone number</span><input name="phone" type="tel" autoComplete="tel" required maxLength="20"/></label>
+      <label><span className="field-caption">Email address <span>Contact email</span></span><input name="email" type="email" autoComplete="email" required maxLength="190"/></label>
+      <div className="checkout-phone-field"><label className="field-caption" htmlFor="registration-phone">Mobile number <span>CRM username</span></label><PhoneInput id="registration-phone" value={phone} country={phoneCountry} onChange={setPhone} onCountryChange={setPhoneCountry} disabled={busy}/></div>
       <label><span className="field-caption">Company / business name <span>(optional)</span></span><input name="company" autoComplete="organization" maxLength="150"/></label>
       <label><span className="field-caption">Password <span>At least 8 characters</span></span><input name="password" type="password" autoComplete="new-password" required minLength="8" maxLength="100"/></label>
       <label><span className="field-caption">Confirm password</span><input name="password_confirmation" type="password" autoComplete="new-password" required minLength="8" maxLength="100"/></label>
@@ -142,15 +148,15 @@ function Checkout() {
 }
 function ThankYou() {
  const { state } = useLocation();
- const configuredLogin = process.env.REACT_APP_CRM_LOGIN_URL || '';
+ const configuredLogin = CRM_LOGIN_URL;
  const loginUrl = /^https?:\/\//i.test(configuredLogin) ? configuredLogin : '';
  return <main className="thank-you-page">
   <section className="thank-you-card">
    <span className="thank-you-icon" aria-hidden="true">✓</span>
    <Eyebrow>WELCOME TO YOUR ORBIT</Eyebrow>
    <h1>Thank you for<br/><em>joining MicOrbit.</em></h1>
-   <p>{state?.registered ? 'Your registration has been saved. Use the email and password you chose when CRM access becomes available.' : 'Once you complete registration, your chosen email and password will be your MicOrbit CRM login.'}</p>
-   <div className="thank-you-note"><b>What happens next?</b><span>Your subscription selection is recorded. No payment has been collected. CRM login access will be available here once it is ready.</span></div>
+   <p>{state?.registered ? 'Your registration has been saved. Log in with your registered mobile number using your password or a mobile OTP.' : 'Once you complete registration, your mobile number will be your MicOrbit CRM username.'}</p>
+   <div className="thank-you-note"><b>What happens next?</b><span>Your subscription selection is recorded. No payment has been collected. Your CRM workspace is ready. Continue to login to access your account.</span></div>
    <div className="thank-you-actions">{loginUrl ? <Button href={loginUrl}>Continue to CRM login <Arrow/></Button> : <Button href="/">Back to home <Arrow/></Button>}<a className="text-link" href="/contact">Contact our team <Arrow/></a></div>
   </section>
  </main>;

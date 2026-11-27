@@ -1,0 +1,47 @@
+.phone-input {
+  --phone-control-height: 46px;
+  --react-international-phone-font-size: 14px;
+  --react-international-phone-text-color: var(--ink, #10192c);
+  --react-international-phone-background-color: #fff;
+  --react-international-phone-border-color: var(--line, #e9e6df);
+  --react-international-phone-dropdown-top: calc(var(--phone-control-height) + 5px);
+  --react-international-phone-dropdown-item-height: 38px;
+  --react-international-phone-dropdown-item-font-size: 14px;
+  --react-international-phone-selected-dropdown-item-background-color: #fff0eb;
+  --react-international-phone-selected-dropdown-item-text-color: var(--ink, #10192c);
+  --react-international-phone-selected-dropdown-item-dial-code-color: #c93a20;
+  --react-international-phone-dropdown-shadow: 0 10px 30px #10192c14;
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: var(--phone-control-height);
+  margin-bottom: 16px;
+  border: 1px solid #dcdedc;
+  border-radius: 6px;
+  background: white;
+}
+.phone-input:focus-within { border-color: var(--orange, #f14324); box-shadow: 0 0 0 3px #f1432410; }
+.phone-input .react-international-phone-country-selector { flex: 0 0 auto; }
+.phone-input .phone-country-button { height: 100%; min-width: 104px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; border: 0; border-right: 1px solid var(--line, #e9e6df); border-radius: 5px 0 0 5px; background: #faf9f6; color: var(--ink, #10192c); font: inherit; font-size: 14px; cursor: pointer; }
+.phone-input .phone-country-button:hover:not(:disabled) { background: #f1eee7; }
+.phone-input .phone-country-button:focus-visible { outline: 2px solid var(--orange, #f14324); outline-offset: -2px; }
+.phone-country-arrow { width: 6px; height: 6px; border-right: 1.5px solid #647084; border-bottom: 1.5px solid #647084; transform: rotate(45deg); margin: -3px 0 0 2px; }
+.phone-input .phone-country-button[aria-expanded=true] .phone-country-arrow { transform: rotate(225deg); margin-top: 3px; }
+.phone-input input.phone-national-input { flex: 1; width: 0; min-width: 0; height: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 0 5px 5px 0; background: white; color: var(--ink, #10192c); font: inherit; font-size: 16px; outline: none; box-shadow: none; }
+.phone-input input.phone-national-input:focus { box-shadow: none; }
+.phone-input input.phone-national-input::placeholder { font-size: 13px; color: #767f8d; }
+.phone-input input.phone-national-input:disabled { background: #faf9f6; }
+.phone-input .react-international-phone-country-selector-dropdown { z-index: 20; width: min(300px, calc(100vw - 76px)); max-height: 230px; border: 1px solid var(--line, #e9e6df); border-radius: 8px; font-family: inherit; }
+.phone-input .react-international-phone-country-selector-dropdown__list-item { padding: 6px 12px; }
+.phone-input .react-international-phone-country-selector-dropdown:focus-visible { outline: 2px solid var(--orange, #f14324); outline-offset: 1px; }
+.checkout-form .phone-input { --phone-control-height: 48px; border-color: #dedfd6; border-radius: 8px; margin-bottom: 0; }
+.checkout-form .phone-input:focus-within { border-color: var(--orange, #f14324); }
+.checkout-form .phone-input .phone-country-button { border-radius: 7px 0 0 7px; }
+.checkout-form .phone-input input.phone-national-input { border-radius: 0 7px 7px 0; }
+@media(max-width: 700px) { .checkout-form .phone-input { --phone-control-height: 47px; } }
+@media(max-width: 420px) {
+  .phone-input .phone-country-button { min-width: 96px; gap: 6px; padding: 0 8px; }
+  .phone-input input.phone-national-input::placeholder { font-size: 12px; }
+}
