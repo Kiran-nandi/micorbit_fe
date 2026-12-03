@@ -38,16 +38,16 @@ const API_BASE = (process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8000/a
 const plans = { host: 'Host', studio: 'Studios', guest: 'Guest' };
 function Pricing() {
  const [billing,setBilling]=useState('month');
- return <main className="inner-page"><section className="page-hero pricing-hero"><Eyebrow>SIMPLE, CLEAR PRICING</Eyebrow><h1>Your next conversation<br/><em>starts here.</em></h1><p>Choose the MicOrbit plan that fits your place in the podcast community. Choose monthly or yearly access to discovery and booking tools.</p><div className="billing-toggle"><button className={billing==='month'?'selected':''} onClick={()=>setBilling('month')}>Monthly</button><button className={billing==='year'?'selected':''} onClick={()=>setBilling('year')}>Yearly <span>Save 16%</span></button></div></section><section className="pricing-section"><div className="pricing-grid">{[['host','For hosts','Find the voices that make your show.'],['studio','For studios','Put your recording space in the spotlight.'],['guest','For guests','Bring your perspective to the mic.']].map(([key,title,desc])=><article className={`price-card ${key==='studio'?'featured':''}`} key={key}>{key==='studio'&&<div className="popular-tag">MOST POPULAR</div>}<div className="price-icon"><Icon type={key==='studio'?'studio':key==='host'?'mic':'people'}/></div><h2>{title}</h2><p>{desc}</p><div className="price-amount"><strong>₹{billing==='month'?'99':'999'}</strong><span> / {billing==='month'?'month':'year'}</span></div><div className="price-note">{billing==='year'?'12 months of access':'1 month of access'}</div><ul><li>Build your professional profile</li><li>Discover people and places by location</li><li>Manage availability and booking requests</li><li>Free and paid participation options</li></ul><a className="button price-button" href="/checkout">Subscribe <Arrow/></a></article>)}</div><p className="pricing-footnote">All prices are in Indian Rupees (INR).</p></section></main>;
+ return <main className="inner-page"><section className="page-hero pricing-hero"><Eyebrow>SIMPLE, CLEAR PRICING</Eyebrow><h1>Your next conversation<br/><em>starts here.</em></h1><p>Choose the MicOrbit plan that fits your place in the podcast community. Choose monthly or yearly access to discovery and booking tools.</p><div className="billing-toggle"><button className={billing==='month'?'selected':''} onClick={()=>setBilling('month')}>Monthly</button><button className={billing==='year'?'selected':''} onClick={()=>setBilling('year')}>Yearly <span>Save 16%</span></button></div></section><section className="pricing-section"><div className="pricing-grid">{[['host','For hosts','Find the voices that make your show.'],['studio','For studios','Put your recording space in the spotlight.'],['guest','For guests','Bring your perspective to the mic.']].map(([key,title,desc])=><article className={`price-card ${key==='studio'?'featured':''}`} key={key}>{key==='studio'&&<div className="popular-tag">MOST POPULAR</div>}<div className="price-icon"><Icon type={key==='studio'?'studio':key==='host'?'mic':'people'}/></div><h2>{title}</h2><p>{desc}</p><div className="price-amount"><strong>₹{billing==='month'?'99':'999'}</strong><span> / {billing==='month'?'month':'year'}</span></div><div className="price-note">{billing==='year'?'12 months of access':'1 month of access'}</div><ul><li>Build your professional profile</li><li>Discover people and places by location</li><li>Manage availability and booking requests</li><li>Free and paid participation options</li></ul><a className="button price-button" href={`/checkout?plan=${key}&billing=${billing}`}>Subscribe <Arrow/></a></article>)}</div><p className="pricing-footnote">All prices are in Indian Rupees (INR).</p></section></main>;
 }
 function Checkout() {
- useEffect(() => {
-  if (window.location.search) {
-   window.history.replaceState({}, '', window.location.pathname);
-  }
- }, []);
- const [plan, setPlan] = useState('host');
- const [billing, setBilling] = useState('month');
+ const [plan, setPlan] = useState(() => {
+  const selectedPlan = new URLSearchParams(window.location.search).get('plan');
+  return Object.prototype.hasOwnProperty.call(plans, selectedPlan) ? selectedPlan : 'host';
+ });
+ const [billing, setBilling] = useState(() =>
+  new URLSearchParams(window.location.search).get('billing') === 'year' ? 'year' : 'month'
+ );
  const [busy, setBusy] = useState(false);
  const [message, setMessage] = useState('');
  const [phone, setPhone] = useState('');
