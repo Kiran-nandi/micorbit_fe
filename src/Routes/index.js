@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from '../App';
 
+const Superadmin = lazy(() => import('../Superadmin'));
 const Home = lazy(() => import('../App').then((module) => ({ default: module.Home })));
 const Explore = lazy(() => import('../App').then((module) => ({ default: module.Explore })));
 const HowItWorks = lazy(() => import('../App').then((module) => ({ default: module.HowItWorks })));
@@ -33,6 +34,8 @@ export default function SiteRoutes() {
           {routeEntries.map(([routePath, Page]) => (
             <Route key={routePath} path={routePath} element={<Layout><Page /></Layout>} />
           ))}
+          <Route path="/superadmin" element={<Superadmin />} />
+          <Route path="/superadmin/login" element={<Superadmin login />} />
           <Route path="*" element={<Layout><Home /></Layout>} />
         </Routes>
       </Suspense>
