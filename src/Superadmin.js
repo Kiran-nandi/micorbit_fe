@@ -148,14 +148,20 @@ function Overview({ data, busy, mutate }) {
           : <p>No bookings yet.</p>}
       </section>
       <section className="sa-panel">
-        <h2>Platform commission</h2>
-        <p>The new rate applies to future bookings.</p>
-        <form className="sa-commission" key={data.commission_percent} onSubmit={event => {
+        <h2>Booking fees</h2>
+        <p>Both fees are included in the listed price. Updated rates apply to new bookings.</p>
+        <form className="sa-commission" key={data.commission_percent + '/' + data.gateway_percent} onSubmit={event => {
           event.preventDefault();
-          mutate({ action: 'commission', percent: Number(new FormData(event.currentTarget).get('percent')) });
+          const values = new FormData(event.currentTarget);
+          mutate({
+            action: 'booking_fees',
+            percent: Number(values.get('percent')),
+            gateway_percent: Number(values.get('gateway_percent')),
+          });
         }}>
-          <label>Commission (%)<input name="percent" type="number" min="0" max="100" step="any" required defaultValue={data.commission_percent} /></label>
-          <button className="sa-primary" disabled={busy}>Save rate</button>
+          <label>MicOrbit commission (%)<input name="percent" type="number" min="0" max="100" step="0.01" required defaultValue={data.commission_percent} /></label>
+          <label>Payment gateway fee (%)<input name="gateway_percent" type="number" min="0" max="100" step="0.01" required defaultValue={data.gateway_percent} /></label>
+          <button className="sa-primary" disabled={busy}>Save fees</button>
         </form>
       </section>
     </div>

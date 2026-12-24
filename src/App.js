@@ -52,10 +52,40 @@ function Checkout() {
  const [message, setMessage] = useState('');
  const [phone, setPhone] = useState('');
  const [phoneCountry, setPhoneCountry] = useState('IN');
+ const [documents, setDocuments] = useState(null);
+ const [termsError, setTermsError] = useState(false);
+ const [termsAttempt, setTermsAttempt] = useState(0);
+ const [acceptedDocument, setAcceptedDocument] = useState(null);
+ const terms = documents?.[plan];
+ const consentAccepted = Boolean(terms && acceptedDocument === terms.id);
  const price = billing === 'year' ? 999 : 99;
+
+ useEffect(() => {
+  const controller = new AbortController();
+  fetch(`${API_BASE}/checkout/terms`, {
+   headers: { Accept: 'application/json' },
+   signal: controller.signal,
+   cache: 'no-store',
+  }).then(async response => {
+   if (!response.ok) throw new Error('Could not load terms.');
+   const data = await response.json();
+   if (!controller.signal.aborted) setDocuments(data.terms ?? {});
+  }).catch(() => {
+   if (!controller.signal.aborted) setTermsError(true);
+  });
+  return () => controller.abort();
+ }, [termsAttempt]);
+
+ function reloadTerms() {
+  setAcceptedDocument(null);
+  setDocuments(null);
+  setTermsError(false);
+  setTermsAttempt(attempt => attempt + 1);
+ }
 
  async function pay(event) {
   event.preventDefault();
+  if (busy || !consentAccepted) return;
   const form = event.currentTarget;
   const fields = Object.fromEntries(new FormData(form).entries());
   const invoice = {
@@ -81,10 +111,15 @@ function Checkout() {
    const response = await fetch(`${API_BASE}/checkout/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ plan, billing_period: billing, invoice, password: fields.password, password_confirmation: fields.password_confirmation }),
+    body: JSON.stringify({
+     plan, billing_period: billing, invoice,
+     password: fields.password, password_confirmation: fields.password_confirmation,
+     consent: { accepted: true, document_id: terms.id },
+    }),
    });
    const result = await response.json();
    if (!response.ok) {
+    if (result.errors?.['consent.document_id']) reloadTerms();
     const errors = Object.values(result.errors || {}).flat();
     throw new Error(errors.length ? errors.join(' ') : result.message || 'We could not save your registration. Please try again.');
    }
@@ -127,12 +162,35 @@ function Checkout() {
     <section className="checkout-step subscription-step">
      <div className="checkout-section-title"><span>02</span><div><h2>Subscription details</h2><p>Choose a plan and billing period.</p></div></div>
      <div className="form-grid subscription-fields">
-      <label><span className="field-caption">Plan</span><select name="plan" value={plan} onChange={(event) => setPlan(event.target.value)}><option value="host">Host</option><option value="studio">Studios</option><option value="guest">Guest</option></select></label>
-      <label><span className="field-caption">Billing type</span><select name="billing_period" value={billing} onChange={(event) => setBilling(event.target.value)}><option value="month">Monthly</option><option value="year">Yearly</option></select></label>
+      <label><span className="field-caption">Plan</span><select name="plan" value={plan} disabled={busy} onChange={event => {
+       if (event.target.value === plan) return;
+       setPlan(event.target.value);
+       setAcceptedDocument(null);
+       setMessage('');
+      }}><option value="host">Host</option><option value="studio">Studios</option><option value="guest">Guest</option></select></label>
+      <label><span className="field-caption">Billing type</span><select name="billing_period" value={billing} disabled={busy} onChange={(event) => setBilling(event.target.value)}><option value="month">Monthly</option><option value="year">Yearly</option></select></label>
      </div>
     </section>
+    <section className="checkout-consent" aria-labelledby="checkout-consent-title">
+     <h2 id="checkout-consent-title">Registration consent</h2>
+     {terms ? <>
+      <a className="checkout-terms-link" href={`${API_BASE}/checkout/terms/${encodeURIComponent(terms.id)}`}
+       target="_blank" rel="noopener noreferrer">{terms.title} (PDF, opens in a new tab) <Arrow/></a>
+      <label className="checkout-consent-check">
+       <input type="checkbox" required disabled={busy} checked={consentAccepted}
+        onChange={event => setAcceptedDocument(event.target.checked ? terms.id : null)}/>
+       <span>
+        <strong>I have read and agree to the registration terms above.</strong>
+        <span>{terms.declaration}</span>
+       </span>
+      </label>
+     </> : termsError || documents ? <p role="status">
+      The registration terms for this plan are unavailable.{' '}
+      <button type="button" onClick={reloadTerms}>Retry</button>
+     </p> : <p role="status">Loading registration terms…</p>}
+    </section>
     {message&&<div className="form-message" role="status">{message}</div>}
-    <button className="button pay-button" type="submit" disabled={busy}>{busy?'Saving your registration…':'Complete registration'} {!busy&&<Arrow/>}</button>
+    <button className="button pay-button" type="submit" disabled={busy || !consentAccepted}>{busy?'Saving your registration…':'Complete registration'} {!busy&&<Arrow/>}</button>
     <small className="secure-note">No payment will be collected during registration.</small>
    </form>
    <aside className="order-summary">
