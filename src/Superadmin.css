@@ -132,3 +132,31 @@
   .sa-sidebar .sa-signout { margin: 0 0 0 auto; }
   .sa-panel { padding: 16px; }
 }
+
+.sa-category-form { margin-bottom: 24px; }
+.sa-category-form fieldset {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.sa-category-form label { font-size: .9rem; font-weight: 700; }
+.sa-category-form input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 5px;
+  padding: 8px 12px;
+  border: 1px solid #aebaca;
+  border-radius: 8px;
+  color: var(--sa-ink);
+  font: inherit;
+}
+.sa-category-form label:first-child { flex: 1 1 280px; }
+.sa-category-form input[type="number"] { max-width: 135px; }
+.sa-category-active { display: flex; align-items: center; gap: 6px; min-height: 42px; }
+.sa-category-actions { display: flex; gap: 8px; }

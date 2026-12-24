@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import PhoneInput, { callingCode } from './PhoneInput';
 import './Superadmin.css';
@@ -109,6 +109,8 @@ const sections = {
   overview: 'Overview',
   members: 'Members',
   profiles: 'Profiles',
+  'host-categories': 'Host categories',
+  'social-platforms': 'Social platforms',
   bookings: 'Bookings',
   subscriptions: 'Subscriptions',
   availability: 'Availability',
@@ -217,6 +219,90 @@ function Records({ section, data, busy, search, onSearch, onPage, mutate }) {
   </section>;
 }
 
+function HostCategories({ data, busy, mutate }) {
+  const [editing, setEditing] = useState(null);
+  const category = data.categories.find(row => row.code === editing);
+  const labelInput = useRef(null);
+
+  useEffect(() => {
+    if (editing) labelInput.current?.focus();
+  }, [editing]);
+
+  async function save(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const path = category ? '/host-categories/' + encodeURIComponent(category.code) : '/host-categories';
+    const saved = await mutate({
+      label: values.get('label').trim(),
+      sort_order: Number(values.get('sort_order')),
+      is_active: values.has('is_active'),
+    }, path);
+    if (saved) {
+      form.reset();
+      setEditing(null);
+    }
+  }
+
+  return <section className="sa-panel">
+    <p>Changes appear in the mobile app and CRM. Archived categories stay on existing profiles.</p>
+    <form key={category?.code || 'new'} className="sa-category-form" onSubmit={save}>
+      <h2>{category ? 'Edit category' : 'Add a category'}</h2>
+      <fieldset disabled={busy}>
+        <label>Category label
+          <input ref={labelInput} name="label" required maxLength={160} defaultValue={category?.label || ''} />
+        </label>
+        <label>Display order (lowest first)
+          <input name="sort_order" required type="number" min="0" max="1000000" step="1" defaultValue={category?.sort_order ?? 10} />
+        </label>
+        <label className="sa-category-active">
+          <input name="is_active" type="checkbox" defaultChecked={category?.is_active ?? true} />
+          Available for selection
+        </label>
+        <div className="sa-category-actions">
+          <button className="sa-primary">{category ? 'Save category' : 'Add category'}</button>
+          {category && <button type="button" onClick={() => setEditing(null)}>Cancel</button>}
+        </div>
+      </fieldset>
+    </form>
+    <div className="sa-table-scroll">
+      <table aria-label="Host categories">
+        <thead><tr><th scope="col">Label</th><th scope="col">Order</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {data.categories.map(row => <tr key={row.code}>
+            <td>{row.label}</td><td>{row.sort_order}</td><td>{row.is_active ? 'Active' : 'Archived'}</td>
+            <td><button disabled={busy} onClick={() => setEditing(row.code)} aria-label={'Edit ' + row.label}>Edit</button></td>
+          </tr>)}
+          {!data.categories.length && <tr><td colSpan={4}>No host categories yet.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  </section>;
+}
+
+function SocialPlatforms({ data, busy, mutate }) {
+  return <section className="sa-panel">
+    <p>Choose which platforms hosts can select in mobile and CRM. Hidden platforms stay on profiles that already use them.</p>
+    <div className="sa-table-scroll">
+      <table aria-label="Social platforms">
+        <thead><tr><th scope="col">Platform</th><th scope="col">Visibility</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {data.platforms.map(row => {
+            const action = row.is_active ? 'Hide' : 'Show';
+            return <tr key={row.code}>
+              <td>{row.label}</td><td>{row.is_active ? 'Visible' : 'Hidden'}</td>
+              <td><button disabled={busy} aria-label={action + ' ' + row.label}
+                onClick={() => mutate({ is_active: !row.is_active }, '/social-platforms/' + encodeURIComponent(row.code))}>
+                {action}
+              </button></td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>;
+}
+
 function Dashboard({ token }) {
   const navigate = useNavigate();
   const [section, setSection] = useState('overview');
@@ -227,7 +313,9 @@ function Dashboard({ token }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const path = section === 'overview' ? '/overview' : '/records/' + section + '?' + new URLSearchParams({ q: search, page });
+  const path = columns[section]
+    ? '/records/' + section + '?' + new URLSearchParams({ q: search, page })
+    : '/' + section;
   const data = result?.path === path ? result.data : null;
   const loading = result?.path !== path || result?.refresh !== refresh;
 
@@ -253,17 +341,19 @@ function Dashboard({ token }) {
     return () => controller.abort();
   }, [path, refresh, token, endSession]);
 
-  async function mutate(body) {
+  async function mutate(body, path = '/actions') {
     setBusy(true);
     setNotice('');
     setError('');
     try {
-      const data = await api('/actions', { body, token });
+      const data = await api(path, { body, token });
       setNotice(data.message);
       setRefresh(value => value + 1);
+      return true;
     } catch (failure) {
       if (failure.status === 401) endSession();
       else setError(failure.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -304,9 +394,11 @@ function Dashboard({ token }) {
       {error && <p className="sa-error" role="alert">{error}</p>}
       {notice && <p className="sa-notice" role="status">{notice}</p>}
       {loading && <p role="status">Loading {sections[section].toLowerCase()}…</p>}
-      {section === 'overview' ? data && <Overview data={data} mutate={mutate} busy={busy || loading} />
-        : <Records key={section} section={section} data={data} busy={busy || loading} search={search} mutate={mutate}
-          onPage={setPage} onSearch={value => { setPage(1); setSearch(value); }} />}
+      {section === 'overview' && data && <Overview data={data} mutate={mutate} busy={busy || loading} />}
+      {section === 'host-categories' && data && <HostCategories data={data} mutate={mutate} busy={busy || loading} />}
+      {section === 'social-platforms' && data && <SocialPlatforms data={data} mutate={mutate} busy={busy || loading} />}
+      {columns[section] && <Records key={section} section={section} data={data} busy={busy || loading} search={search} mutate={mutate}
+        onPage={setPage} onSearch={value => { setPage(1); setSearch(value); }} />}
     </main>
   </div>;
 }
