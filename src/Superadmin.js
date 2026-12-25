@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import PhoneInput, { callingCode } from './PhoneInput';
 import './Superadmin.css';
+import SuperadminMember from './SuperadminMember';
 
 const apiBase = (process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
 const tokenKey = 'micorbit_superadmin_session';
@@ -190,7 +191,7 @@ function RecordAction({ section, row, busy, mutate }) {
   return '—';
 }
 
-function Records({ section, data, busy, search, onSearch, onPage, mutate }) {
+function Records({ section, data, busy, search, onSearch, onPage, mutate, onMember }) {
   const fields = columns[section];
   const actionable = ['members', 'profiles', 'bookings'].includes(section);
   return <section className="sa-panel">
@@ -207,7 +208,9 @@ function Records({ section, data, busy, search, onSearch, onPage, mutate }) {
           <thead><tr>{fields.map(([name]) => <th scope="col" key={name}>{name}</th>)}{actionable && <th scope="col">Actions</th>}</tr></thead>
           <tbody>
             {data.rows.map(row => <tr key={row.id}>
-              {fields.map(([name, value]) => <td key={name}>{(typeof value === 'function' ? value(row) : row[value]) || '—'}</td>)}
+              {fields.map(([name, value]) => <td key={name}>{value === 'name' && ['members', 'profiles'].includes(section)
+                ? <button className="sa-record-name" disabled={busy} onClick={() => onMember(section === 'profiles' ? row.user_id : row.id, row.name)}>{row.name}</button>
+                : (typeof value === 'function' ? value(row) : row[value]) || '—'}</td>)}
               {actionable && <td><RecordAction section={section} row={row} busy={busy} mutate={mutate} /></td>}
             </tr>)}
             {!data.rows.length && <tr><td colSpan={fields.length + Number(actionable)}>No records found.</td></tr>}
@@ -313,13 +316,21 @@ function Dashboard({ token }) {
   const navigate = useNavigate();
   const [section, setSection] = useState('overview');
   const [search, setSearch] = useState('');
+  const [member, setMember] = useState(null);
+  const [memberTab, setMemberTab] = useState('profile');
+  const [memberPage, setMemberPage] = useState(1);
+  const [direction, setDirection] = useState('all');
+  const memberHeading = useRef(null);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const path = columns[section]
+  const memberPageKey = { subscriptions: 'subscription_page', availability: 'availability_page' }[memberTab] || 'page';
+  const path = member
+    ? '/members/' + member.id + '?' + new URLSearchParams({ direction, [memberPageKey]: memberPage })
+    : columns[section]
     ? '/records/' + section + '?' + new URLSearchParams({ q: search, page })
     : '/' + section;
   const data = result?.path === path ? result.data : null;
@@ -334,7 +345,7 @@ function Dashboard({ token }) {
     const controller = new AbortController();
     setError('');
     api(path, { token, signal: controller.signal }).then(data => {
-      setResult({ path, refresh, data });
+      if (!controller.signal.aborted) setResult({ path, refresh, data });
     }).catch(failure => {
       if (controller.signal.aborted) return;
       if (failure.status === 401) {
@@ -346,6 +357,18 @@ function Dashboard({ token }) {
     });
     return () => controller.abort();
   }, [path, refresh, token, endSession]);
+
+  useEffect(() => {
+    if (member) memberHeading.current?.focus();
+  }, [member]);
+
+  function openMember(id, name) {
+    setMember({ id, name });
+    setMemberTab('profile');
+    setMemberPage(1);
+    setDirection('all');
+    setNotice('');
+  }
 
   async function mutate(body, path = '/actions') {
     setBusy(true);
@@ -384,7 +407,8 @@ function Dashboard({ token }) {
       <span>CRM administration</span>
       <nav aria-label="CRM administration">{Object.entries(sections).map(([key, title]) =>
         <button key={key} aria-current={key === section ? 'page' : undefined} disabled={busy} onClick={() => {
-          if (key === section) return;
+          if (key === section) { setMember(null); return; }
+          setMember(null);
           setSection(key);
           setPage(1);
           setSearch('');
@@ -394,17 +418,23 @@ function Dashboard({ token }) {
       <button className="sa-signout" disabled={busy} onClick={logout}>Sign out</button>
     </aside>
     <main className="sa-content">
-      <header className="sa-heading"><h1>{sections[section]}</h1>
+      {member && <button type="button" onClick={() => setMember(null)}>← Back to {sections[section].toLowerCase()}</button>}
+      <header className="sa-heading"><h1 ref={memberHeading} tabIndex={member ? -1 : undefined}>{member?.name || sections[section]}</h1>
         <button disabled={busy || loading} onClick={() => setRefresh(value => value + 1)}>Refresh</button>
       </header>
       {error && <p className="sa-error" role="alert">{error}</p>}
       {notice && <p className="sa-notice" role="status">{notice}</p>}
-      {loading && <p role="status">Loading {sections[section].toLowerCase()}…</p>}
+      {loading && <p role="status">Loading {member ? 'member details' : sections[section].toLowerCase()}…</p>}
+      {member ? data && <SuperadminMember data={{ ...data, storage_origin: new URL(apiBase, window.location.origin).origin }}
+        tab={memberTab} onTab={value => { setMemberTab(value); setMemberPage(1); }}
+        direction={direction} onDirection={value => { setDirection(value); setMemberPage(1); }}
+        onPage={setMemberPage} busy={loading} /> : <>
       {section === 'overview' && data && <Overview data={data} mutate={mutate} busy={busy || loading} />}
       {section === 'host-categories' && data && <HostCategories data={data} mutate={mutate} busy={busy || loading} />}
       {section === 'social-platforms' && data && <SocialPlatforms data={data} mutate={mutate} busy={busy || loading} />}
       {columns[section] && <Records key={section} section={section} data={data} busy={busy || loading} search={search} mutate={mutate}
-        onPage={setPage} onSearch={value => { setPage(1); setSearch(value); }} />}
+        onMember={openMember} onPage={setPage} onSearch={value => { setPage(1); setSearch(value); }} />}
+      </>}
     </main>
   </div>;
 }
