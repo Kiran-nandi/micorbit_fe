@@ -16,7 +16,7 @@ function PortfolioContent({ profile }) {
   const shareUrl = window.location.origin + window.location.pathname;
   const highlights = [
     ['Location', profile.city],
-    ['Session rate', profile.is_paid ? money.format(profile.hourly_rate) + ' / hr' : 'Free sessions'],
+    ['Session rate', profile.is_paid ? (profile.rate_varies_by_studio ? 'From ' : '') + money.format(profile.hourly_rate) + ' / hr' : 'Free sessions'],
     ...(studio && profile.rooms ? [['Recording rooms', profile.rooms]] : []),
   ].filter(([, value]) => value != null && value !== '');
 
